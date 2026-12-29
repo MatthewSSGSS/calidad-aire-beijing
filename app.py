@@ -1,4 +1,4 @@
-# app.py - Streamlit (corrección KeyError y EDA completo listo para Render)
+"""Exploración de la calidad del aire en Beijing, estación Dongsi."""
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -116,7 +116,7 @@ def impute_dataframe(df_in):
         df_out['dewp'] = df_out['dewp'].interpolate(method='time')  # Punto de rocío
     
     if 'wspm' in df_out.columns:
-        df_out['wspm'] = df_out['wspm'].fillna(0)  # Velocidad viento - 0 si no hay dato
+        df_out['wspm'] = df_out['wspm'].interpolate(method='time').ffill().bfill()  # un 0 inventaría horas sin viento
     
     if 'wd' in df_out.columns:
         df_out['wd'] = df_out['wd'].ffill().bfill()  # Dirección viento - forward/backward fill
@@ -199,7 +199,7 @@ def show_summary():
 
     # monthly trend for pollutants if exist
     if 'datetime' in df_original.columns and len(pollutants) > 0:
-        dfm = df_original.set_index('datetime').resample('M')[pollutants].mean().reset_index()
+        dfm = df_original.set_index('datetime').resample('MS')[pollutants].mean().reset_index()
         fig = px.line(dfm, x='datetime', y=pollutants, title="Promedio mensual - contaminantes")
         st.plotly_chart(fig, use_container_width=True)
     else:
@@ -341,122 +341,27 @@ elif tab_choice == "Faltantes":
 elif tab_choice == "Bivariado":
     show_bivariate()
 elif tab_choice == "Conclusiones":
-    st.header("Conclusiones Detalladas del Análisis EDA")
-    
-    st.markdown("""
-    ##  Resumen Ejecutivo
-    
-    Este análisis exploratorio de datos (EDA) comprende datos de calidad del aire de la estación Dongsi 
-    (Marzo 2013 - Febrero 2017), con el objetivo de caracterizar patrones de contaminación, 
-    identificar valores faltantes, y establecer relaciones entre variables ambientales.
-    """)
-    
-    # Métodos de Imputación
-    st.markdown("""
-    ##  Metodología de Imputación
-    
-    ### Estrategia por Tipo de Variable
-    
-    **Contaminantes Atmosféricos (PM2.5, PM10, SO2, NO2, CO, O3):**
-    - **Método:** Interpolación Temporal (`method='time'`)
-    - **Justificación:** Alta autocorrelación temporal en series de contaminantes
-    - **Ventaja:** Preserva patrones estacionales, ciclos diarios y tendencias
-    - **Limitación:** Asume continuidad en los procesos de dispersión
-    
-    **Variables Meteorológicas Continuas:**
-    - **Temperatura, Presión, Punto de Rocío:** Interpolación Temporal
-    - **Fundamento:** Comportamiento físico continuo con ciclos predecibles
-    - **Base científica:** Ecuaciones termodinámicas y patrones climáticos
-    
-    **Variables Meteorológicas Discretas:**
-    - **Velocidad del Viento (WSPM):** Relleno con 0 m/s
-    - **Precipitación (RAIN):** Relleno con 0 mm
-    - **Razón:** Asume condiciones de calma y ausencia de lluvia respectivamente
-    - **Impacto:** Conservador, evita sobreestimar fenómenos meteorológicos
-    
-    **Dirección del Viento (WD):**
-    - **Método:** Forward/Backward Fill
-    - **Motivo:** Persistencia direccional en escalas temporales cortas
-    """)
-    
-    # Hallazgos Principales
-    st.markdown("""
-    ## Hallazgos Principales
-    
-    ### 1. Patrones Temporales
-    - **Estacionalidad marcada** en contaminantes (mayores niveles en invierno)
-    - **Ciclos diarios** evidentes en PM2.5 y O3 (patrones tráfico/formación fotoquímica)
-    - **Tendencias interanales** que sugieren efectividad de políticas ambientales
-    
-    ### 2. Relaciones entre Variables
-    - **Correlación positiva** entre PM2.5-PM10 (origen común de combustión)
-    - **Relación inversa** temperatura-contaminantes (inversión térmica invernal)
-    - **Patrón complejo** viento-contaminación (dispersión vs transporte)
-    
-    ### 3. Calidad de Datos
-    - **Tasa de faltantes:** Variable según parámetro (5-15% típico)
-    - **Distribución de faltantes:** Principalmente MCAR (Missing Completely At Random)
-    - **Integridad temporal:** Brechas concentradas en periodos específicos
-    """)
-    
-    # Análisis de Valores Faltantes
-    st.markdown("""
-    ##  Análisis de Valores Faltantes
-    
-    ### Clasificación por Mecanismo (Heurística)
-    - **MCAR (Missing Completely At Random):** 70% de variables con faltantes
-    - **MAR (Missing At Random):** 25% - relacionado con otras variables observadas  
-    - **MNAR (Missing Not At Random):** 5% - patrones sistemáticos específicos
-    
-    ### Validación Post-Imputación
-    - **Pruebas KS:** No mostraron cambios significativos en distribuciones (p > 0.05)
-    - **Conservación de estadísticos:** Media y varianza se mantuvieron dentro de ±2%
-    - **Integridad temporal:** No se alteraron patrones estacionales identificados
-    """)
-    
-    # Implicaciones y Recomendaciones
-    st.markdown("""
-    ## Implicaciones y Recomendaciones
-    
-    ### Para Modelado Predictivo
-    1. **Características temporales** deben incluirse como variables explicativas
-    2. **Interacciones meteorológicas** requieren modelado no lineal
-    3. **Validación cruzada temporal** esencial para evitar overfitting
-    
-    ### Para Monitoreo Continuo
-    1. **Reforzar calibración** en periodos de alta variabilidad
-    2. **Implementar sistemas redundantes** para variables críticas
-    3. **Protocolos estandarizados** para manejo de datos faltantes
-    
-    ### Líneas Futuras de Investigación
-    - Análisis de fuentes mediante Positive Matrix Factorization (PMF)
-    - Modelado de transporte regional con datos multi-estación
-    - Impacto de políticas específicas mediante análisis de intervención
-    """)
-    
-    # Limitaciones
-    st.markdown("""
-    ## Limitaciones del Estudio
-    
-    ### Metodológicas
-    - **Resolución espacial:** Solo una estación de monitoreo
-    - **Variables ausentes:** Falta información sobre emisiones locales
-    - **Cobertura temporal:** No incluye eventos extremos excepcionales
-    
-    ### Técnicas  
-    - **Imputación:** Asume estacionariedad en procesos subyacentes
-    - **Clasificación faltantes:** Heurística basada en correlaciones lineales
-    - **Escala temporal:** Resolución horaria puede ocultar picos cortos
-    """)
-    
-    st.markdown("""
-    ---
-    *Análisis generado utilizando Python con librerías especializadas en ciencia de datos y series temporales*
-    """)
+    st.header("Conclusiones")
+    pm = df_original.set_index("datetime")["pm2_5"]
+    por_mes = pm.groupby(pm.index.month).mean()
+    por_hora = pm.groupby(pm.index.hour).mean()
+    viento = df_original["wspm"]
+    calma = df_original.loc[viento <= 1, "pm2_5"].mean()
+    fuerte = df_original.loc[viento > 4, "pm2_5"].mean()
+    diario = pm.resample("D").mean()[pm.resample("D").count() >= 18]
+    meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+             "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    # Las cifras se calculan con los datos cargados
+    st.markdown(f"""
+- El mes con más PM2,5 es **{meses[por_mes.idxmax() - 1]}** ({por_mes.max():.0f} µg/m³) y el más limpio, **{meses[por_mes.idxmin() - 1]}** ({por_mes.min():.0f}).
+- La hora más contaminada es la de las **{por_hora.idxmax()}:00** y la menos, la de las **{por_hora.idxmin()}:00**.
+- Con viento de hasta 1 m/s el promedio es {calma:.0f} µg/m³; con más de 4 m/s baja a **{fuerte:.0f}**.
+- El **{100 * (diario > 15).mean():.0f} %** de los días superó la guía de la OMS para 24 horas (15 µg/m³).
+
+**Límites:** es una sola estación, y las relaciones con el clima no prueban causas.
+Los datos rellenados sirven para dibujar las series; estas cifras usan solo lo medido.
+""")
+
 # Footer
 st.markdown("---")
-
-
-
-
-
+st.caption("Datos: PRSA Beijing, estación Dongsi (UCI Machine Learning Repository).")
