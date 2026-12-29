@@ -1,6 +1,6 @@
 # Calidad del aire en Beijing, 2013–2017
 
-¿Cuándo sube la contaminación y qué tiene que ver el clima? Análisis de 35.064 mediciones por hora de la estación Dongsi, hecho para la Universidad del Norte.
+¿Cuándo sube la contaminación y qué tiene que ver el clima? Análisis de 35.064 mediciones por hora de la estación Dongsi, hecho en equipo para la Universidad del Norte.
 
 ![PM2,5 por mes y por hora](figuras/mes_y_hora.png)
 
